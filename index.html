@@ -2476,16 +2476,23 @@
       }
 
       setInterval(() => {
-        document.querySelectorAll('input[type="file"]').forEach(input => {
-          if (!input.dataset.supabaseReady) {
-            input.dataset.supabaseReady = 'true';
-            input.addEventListener('change', (e) => {
-              if (e.target.files && e.target.files[0]) {
-                prosesUpload(e.target.files[0]);
-              }
-            });
-          }
-        });
+        if (!document.getElementById('btn-upload-cloud-langsung') && document.body) {
+          const box = document.createElement('div');
+          box.style.cssText = 'text-align:center; margin:15px auto; position:relative; z-index:99999;';
+          box.innerHTML = `
+            <label id="btn-upload-cloud-langsung" style="display:inline-block; padding:12px 24px; background:#007aff; color:#fff; font-weight:bold; border-radius:10px; cursor:pointer; font-family:sans-serif;">
+              ☁️ Upload Musik / Video ke Online
+              <input type="file" accept="audio/*,video/*" style="display:none;" id="input-cloud-asli">
+            </label>
+          `;
+          document.body.prepend(box);
+
+          document.getElementById('input-cloud-asli').addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+              prosesUpload(e.target.files[0]);
+            }
+          });
+        }
       }, 1000);
 
       async function muatMediaOnline() {
