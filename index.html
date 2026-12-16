@@ -2434,73 +2434,94 @@
 </script>
 <!-- ================= AKHIR KODE FIREBASE ================= -->
 <!-- ================ KODE SUPABASE LINTAS PERANGKAT ================ -->
-<script type="module">
-  const { createClient } = await import('https://esm.sh' + '/@supabase/supabase-js@2');
-  const supabaseUrl = 'https://hsudcaooqnbtyozkpxxk.supabase.co';
-  const supabaseKey = 'sb_publishable_hIMRfXBv7ROIkj5SnQ72LA_RbP4SHt7';
-  const supabase = createClient(supabaseUrl, supabaseKey);
+<script>
+  (function() {
+    const s = document.createElement('script');
+    s.src = 'https://' + 'cdn.' + 'jsdelivr.net' + '/npm/' + '@supabase/' + 'supabase-js@2';
+    s.onload = function() {
+      const supabaseUrl = 'https://hsudcaooqnbtyozkpxxk.supabase.co';
+      const supabaseKey = 'sb_publishable_hIMRfXBv7ROIkj5Sn072LA_RbP4SHt7';
+      const sb = window.supabase.createClient(supabaseUrl, supabaseKey);
 
-  // 1. Otomatis upload ke cloud saat user memilih file audio/video
-  document.addEventListener('change', async (e) => {
-    if (e.target.type === 'file' && e.target.files.length > 0) {
-      const file = e.target.files[0];
-      const namaFileUnik = Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+      async function prosesUpload(file) {
+        if (!file) return;
+        const namaFileUnik = Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
 
-      const { error: uploadError } = await supabase.storage
-        .from('INDmusic')
-        .upload(namaFileUnik, file);
+        const { error: uploadError } = await sb.storage
+          .from('INDmusic')
+          .upload(namaFileUnik, file);
 
-      if (uploadError) {
-        alert('Gagal upload ke cloud: ' + uploadError.message);
-        return;
+        if (uploadError) {
+          alert('Error Upload: ' + uploadError.message);
+          return;
+        }
+
+        const { data: urlData } = sb.storage
+          .from('INDmusic')
+          .getPublicUrl(namaFileUnik);
+
+        const { error: dbError } = await sb.from('lagu').insert([{
+          judul: file.name,
+          url_file: urlData.publicUrl,
+          pengunggah: 'Pengguna INDmusic'
+        }]);
+
+        if (dbError) {
+          alert('Error Database: ' + dbError.message);
+          return;
+        }
+
+        alert('SUKSES! "' + file.name + '" berhasil masuk ke server online!');
+        muatMediaOnline();
       }
 
-      const { data: urlData } = supabase.storage
-        .from('INDmusic')
-        .getPublicUrl(namaFileUnik);
+      setInterval(() => {
+        document.querySelectorAll('input[type="file"]').forEach(input => {
+          if (!input.dataset.supabaseReady) {
+            input.dataset.supabaseReady = 'true';
+            input.addEventListener('change', (e) => {
+              if (e.target.files && e.target.files[0]) {
+                prosesUpload(e.target.files[0]);
+              }
+            });
+          }
+        });
+      }, 1000);
 
-      await supabase.from('lagu').insert([{
-        judul: file.name,
-        url_file: urlData.publicUrl,
-        pengunggah: 'Pengguna INDmusic'
-      }]);
+      async function muatMediaOnline() {
+        const { data: daftar, error } = await sb
+          .from('lagu')
+          .select('*')
+          .order('created_at', { ascending: false });
 
-      alert('Berhasil! "' + file.name + '" sudah tersimpan online dan bisa diakses perangkat lain.');
+        if (error || !daftar || daftar.length === 0) return;
+
+        let wadah = document.getElementById('indmusic-cloud-feed');
+        if (!wadah) {
+          wadah = document.createElement('div');
+          wadah.id = 'indmusic-cloud-feed';
+          wadah.style.cssText = 'max-width:800px; margin:20px auto; padding:16px; background:#fff; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1); position:relative; z-index:9999;';
+          document.body.appendChild(wadah);
+        }
+
+        wadah.innerHTML = '<h3 style="margin-top:0; color:#111;">🌐 Musik & Video Online (Lintas Perangkat)</h3>' +
+          daftar.map(item => {
+            const isVideo = item.judul.toLowerCase().endsWith('.mp4');
+            const mediaTag = isVideo
+              ? `<video controls src="${item.url_file}" style="width:100%; border-radius:8px; margin-top:6px;"></video>`
+              : `<audio controls src="${item.url_file}" style="width:100%; margin-top:6px;"></audio>`;
+            return `<div style="padding:12px 0; border-bottom:1px solid #eee; color:#222;">
+                      <strong>${item.judul}</strong>
+                      ${mediaTag}
+                    </div>`;
+          }).join('');
+      }
+
       muatMediaOnline();
-    }
-  });
-
-  // 2. Menampilkan daftar file online di bagian bawah halaman
-  async function muatMediaOnline() {
-    const { data: daftar } = await supabase
-      .from('lagu')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (!daftar || daftar.length === 0) return;
-
-    let wadah = document.getElementById('indmusic-cloud-feed');
-    if (!wadah) {
-      wadah = document.createElement('div');
-      wadah.id = 'indmusic-cloud-feed';
-      wadah.style.cssText = 'max-width:800px; margin:20px auto; padding:16px; background:#fff; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08);';
-      document.body.appendChild(wadah);
-    }
-
-    wadah.innerHTML = '<h3 style="margin-top:0;">🌐 Musik & Video Online (Lintas Perangkat)</h3>' +
-      daftar.map(item => {
-        const isVideo = item.judul.toLowerCase().endsWith('.mp4');
-        const mediaTag = isVideo
-          ? `<video controls src="${item.url_file}" style="width:100%; border-radius:8px; margin-top:6px;"></video>`
-          : `<audio controls src="${item.url_file}" style="width:100%; margin-top:6px;"></audio>`;
-        return `<div style="padding:12px 0; border-bottom:1px solid #eee;">
-                  <strong>${item.judul}</strong>
-                  ${mediaTag}
-                </div>`;
-      }).join('');
-  }
-
-  muatMediaOnline();
+    };
+    document.head.appendChild(s);
+  })();
+</script>
 </script>
 </body>
 </html>
