@@ -1,12 +1,19 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <meta name="theme-color" content="#1769d2">
-        <title>INDmusic</title>
-        <style>
-        :root {
+    <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    window.supabaseClient = createClient(
+      'https://hsudcaooqnbtyozkpxxk.supabase.co',
+      'sb_publishable_hIMRfXBv7ROIkj5SnQ72LA_RbP4SHt7'
+    );
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1769d2">
+  <title>INDmusic</title>
+  <style>
+    :root {
             color-scheme: light;
             font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
             font-synthesis: none;
